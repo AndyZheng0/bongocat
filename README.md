@@ -1,7 +1,7 @@
 # Bongo Cat Desktop App
 
 A floating desktop application featuring a bongo cat that responds to your keyboard input!
-
+assets are from https://imgur.com/a/bongo-cat-diy-0o31WpY 
 ## Features
 
 - 🐱 Floats on screen and stays on top of other windows
