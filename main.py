@@ -1,8 +1,8 @@
 import sys
 import os
 from pathlib import Path
-from PyQt6.QtWidgets import QApplication, QMainWindow, QLabel
-from PyQt6.QtGui import QPixmap
+from PyQt6.QtWidgets import QApplication, QMainWindow, QLabel, QSystemTrayIcon, QMenu
+from PyQt6.QtGui import QPixmap, QIcon, QAction
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal, QObject
 from pynput import keyboard
 
@@ -60,7 +60,12 @@ class BongoCat(QMainWindow):
             if char is not None:
                 self.keyboard_signals.key_pressed.emit(char)
         except AttributeError:
-            pass
+            # Special keys (like space) go here
+            try:
+                if key == keyboard.Key.space:
+                    self.keyboard_signals.key_pressed.emit(' ')
+            except Exception:
+                pass
     
     def listener_on_release(self, key):
         """Called by pynput listener (in separate thread) - emit signal"""
@@ -69,7 +74,11 @@ class BongoCat(QMainWindow):
             if char is not None:
                 self.keyboard_signals.key_released.emit(char)
         except AttributeError:
-            pass
+            try:
+                if key == keyboard.Key.space:
+                    self.keyboard_signals.key_released.emit(' ')
+            except Exception:
+                pass
     
     def init_ui(self):
         """Initialize the UI"""
@@ -93,9 +102,48 @@ class BongoCat(QMainWindow):
         
         # Display initial sprite
         self.update_sprite()
-        
+        # Create system tray icon and menu
+        self.create_tray()
+
         # Enable dragging
         self.drag_position = None
+
+    def create_tray(self):
+        """Create a system tray icon with a simple menu"""
+        icon_path = self.assets_dir / "paws-up.png"
+        tray_icon = QIcon(str(icon_path)) if icon_path.exists() else QIcon()
+
+        self.tray = QSystemTrayIcon(self)
+        self.tray.setIcon(tray_icon)
+        self.tray.setVisible(True)
+        self.tray.setToolTip("Bongo Cat")
+
+        menu = QMenu()
+        show_action = QAction("Show")
+        hide_action = QAction("Hide")
+        quit_action = QAction("Quit")
+
+        show_action.triggered.connect(self.show)
+        hide_action.triggered.connect(self.hide)
+        quit_action.triggered.connect(QApplication.instance().quit)
+
+        menu.addAction(show_action)
+        menu.addAction(hide_action)
+        menu.addSeparator()
+        menu.addAction(quit_action)
+
+        self.tray.setContextMenu(menu)
+        self.tray.activated.connect(self._on_tray_activated)
+
+    def _on_tray_activated(self, reason):
+        try:
+            if reason == QSystemTrayIcon.ActivationReason.Trigger or reason == QSystemTrayIcon.ActivationReason.DoubleClick:
+                if self.isVisible():
+                    self.hide()
+                else:
+                    self.show()
+        except Exception:
+            pass
     
     def load_sprite(self, filename):
         """Load a sprite image"""
@@ -136,7 +184,8 @@ class BongoCat(QMainWindow):
     
     def on_key_press(self, char):
         """Handle key press (called from main thread via signal)"""
-        char_lower = char.lower()
+        # char may be a space character ' ' for the spacebar
+        char_lower = char.lower() if isinstance(char, str) else char
         
         # Skip if already pressed
         if char_lower in self.active_keys:
@@ -144,11 +193,16 @@ class BongoCat(QMainWindow):
         
         self.active_keys.add(char_lower)
         
-        # Check which side
-        if char_lower in self.left_keys:
+        # Space triggers both paws
+        if char_lower == ' ':
             self.left_pressed = True
-        if char_lower in self.right_keys:
             self.right_pressed = True
+        else:
+            # Check which side
+            if char_lower in self.left_keys:
+                self.left_pressed = True
+            if char_lower in self.right_keys:
+                self.right_pressed = True
         
         # Clear idle timer and update state
         if self.idle_timer:
@@ -159,10 +213,10 @@ class BongoCat(QMainWindow):
     
     def on_key_release(self, char):
         """Handle key release (called from main thread via signal)"""
-        char_lower = char.lower()
+        char_lower = char.lower() if isinstance(char, str) else char
         self.active_keys.discard(char_lower)
-        
-        # Update pressed states
+
+        # Update pressed states; if space released, recompute based on remaining keys
         self.left_pressed = any(k in self.left_keys for k in self.active_keys)
         self.right_pressed = any(k in self.right_keys for k in self.active_keys)
         

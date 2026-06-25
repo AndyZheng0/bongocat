@@ -1,7 +1,7 @@
 # Bongo Cat Desktop App
 
 A floating desktop application featuring a bongo cat that responds to your keyboard input!
-assets are from https://imgur.com/a/bongo-cat-diy-0o31WpY 
+
 ## Features
 
 - 🐱 Floats on screen and stays on top of other windows
@@ -63,6 +63,13 @@ Good sharing options:
 - Upload to OneDrive, Google Drive, or Dropbox
 - Attach to email or a chat app
 - Zip it first if needed
+
+## Usage
+
+- **Tray icon:** The app creates a system tray icon. Right-click the tray icon to Show/Hide the window or Quit the app. Double-click the tray icon toggles the window visibility.
+- **Spacebar:** Press and hold the spacebar to make both paws go down (shows `paws-down.png`). Releasing space returns to the previous state or idle.
+
+Tip: Use the tray menu to hide the window while keeping the app running in the background.
 
 ## File Structure
 
